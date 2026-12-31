@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Insights</title>
+<style>
+  /* ============ DESIGN TOKENS (from ankahee-design-tokens.css) ============ */
+  :root {
+    --bg: #FAF6F2;
+    --surface: #FFFFFF;
+    --surface-soft: #F3EEE8;
+    --primary: #5B4B7C;
+    --primary-dark: #443A5E;
+    --primary-soft: #EDE8F3;
+    --success: #4F8A6D;
+    --success-soft: #E7F1EB;
+    --risk: #B8524A;
+    --risk-soft: #F7E9E7;
+    --text: #2E2A33;
+    --text-muted: #7A7480;
+    --border: #E4DDD6;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --shadow: 0 2px 10px rgba(46, 42, 51, 0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--primary); }
+  [hidden] { display: none !important; }
+
+  /* ============ HEADER ============ */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 10px 12px; display: flex; align-items: center; gap: 8px; min-height: 58px;
+  }
+  .icon-btn {
+    width: 44px; height: 44px; border: none; background: none; border-radius: 999px;
+    font-size: 28px; line-height: 1; color: var(--primary); cursor: pointer; flex-shrink: 0;
+  }
+  .icon-btn:active { background: var(--primary-soft); }
+  .icon-btn.refresh { font-size: 24px; }
+  .icon-btn.spin { animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hdr-title { flex: 1; min-width: 0; padding-left: 4px; }
+  .hdr-title .title { font-size: 16px; font-weight: 700; color: var(--primary-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hdr-title .subtitle { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hdr-logo { height: 32px; width: auto; max-width: 96px; border-radius: 6px; flex-shrink: 0; }
+  #hActions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  /* ============ LAYOUT ============ */
+  main { max-width: 720px; margin: 0 auto; padding: 16px 16px 120px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--primary-dark); margin: 0 0 10px 0; display: flex; justify-content: space-between; align-items: center;
+  }
+  .card-title .link-btn { text-transform: none; letter-spacing: 0; font-size: 14px; }
+  .muted { color: var(--text-muted); }
+  .small { font-size: 13px; }
+  .center { text-align: center; }
+  .loading-note, .empty { text-align: center; padding: 36px 16px; color: var(--text-muted); font-size: 15px; }
+  .empty .btn { margin-top: 12px; }
+
+  /* ============ BUTTONS ============ */
+  .btn {
+    min-height: 44px; padding: 10px 18px; border-radius: var(--radius-sm); border: 1.5px solid var(--primary);
+    background: var(--surface); color: var(--primary); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+  }
+  .btn:active { background: var(--primary-soft); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:active { background: var(--primary-dark); }
+  .btn-sm { min-height: 44px; padding: 8px 14px; font-size: 14px; border-radius: 999px; }
+  .btn:disabled { opacity: 0.5; }
+  .link-btn { background: none; border: none; color: var(--primary); font-weight: 600; font-size: 15px; cursor: pointer; padding: 10px 4px; min-height: 44px; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ============ BOTTOM BAR ============ */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface);
+    border-top: 1px solid var(--border); padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .bar-inner { max-width: 720px; margin: 0 auto; display: flex; gap: 10px; }
+  .bar-inner .btn { flex: 1; min-height: 50px; font-size: 16px; font-weight: 700; }
+  .bar-error { max-width: 720px; margin: 0 auto 8px; font-size: 13px; color: var(--risk); text-align: center; display: none; }
+
+  /* ============ TABS, SEARCH, FILTERS ============ */
+  .identity-bar {
+    display: flex; align-items: center; justify-content: space-between; background: var(--primary-soft);
+    border-radius: var(--radius-sm); padding: 4px 6px 4px 14px; margin-bottom: 14px; font-size: 14px;
+  }
+  .identity-bar strong { color: var(--primary-dark); }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; }
+  .tab {
+    padding: 10px 16px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--surface);
+    font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; min-height: 44px; white-space: nowrap; font-family: inherit;
+  }
+  .tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .searchrow { display: flex; gap: 8px; margin-bottom: 10px; }
+  .searchrow input { flex: 1; }
+  .filter-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .filter-panel .field { margin: 0; }
+  .filter-panel .wide { grid-column: 1 / -1; text-align: right; }
+  .count-line { font-size: 13px; color: var(--text-muted); margin: 4px 2px 10px; }
+
+  /* ============ LIST ROWS ============ */
+  .list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 14px; }
+  .row { display: block; padding: 14px 16px; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; min-height: 44px; }
+  .row:last-child { border-bottom: none; }
+  a.row:active { background: var(--primary-soft); }
+  .row-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .row-title { font-weight: 600; font-size: 16px; color: var(--text); }
+  .row-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .row-tags { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* ============ BADGES ============ */
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--surface-soft); color: var(--text); white-space: nowrap;
+  }
+  .st-new { background: var(--primary-soft); color: var(--primary-dark); }
+  .st-prog { background: var(--primary); color: #fff; }
+  .st-conv { background: var(--success-soft); color: var(--success); }
+  .st-ni { background: var(--surface-soft); color: var(--text-muted); }
+  .cold { background: var(--risk-soft); color: var(--risk); }
+  .tag { background: var(--primary-soft); color: var(--primary-dark); }
+
+  /* ============ ORGANISATION PAGE ============ */
+  .org-name { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .contact { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .contact:last-child { border-bottom: none; padding-bottom: 0; }
+  .contact:first-child { padding-top: 0; }
+  .c-name { font-weight: 600; }
+  .c-role { font-size: 13px; color: var(--text-muted); }
+  .c-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 2px; }
+  .c-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+  .about-text, .pre { white-space: pre-wrap; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 14px; }
+  .kv dt { color: var(--text-muted); } .kv dd { margin: 0; }
+  .int { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .int:last-child { border-bottom: none; padding-bottom: 0; }
+  .int:first-child { padding-top: 0; }
+  .int-top { font-size: 13px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .int-top b { color: var(--text); }
+  .int-edit { margin: -12px -4px -12px 0; flex-shrink: 0; font-size: 14px; }
+  .int-sum { margin-top: 3px; white-space: pre-wrap; }
+  .int-next { margin-top: 4px; font-size: 14px; white-space: pre-wrap; }
+  .overdue { color: var(--risk); font-weight: 600; }
+  .meta { font-size: 13px; color: var(--text-muted); }
+  .meta-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
+  .banner { background: var(--risk-soft); border: 1px solid #E9C9C5; border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+  .banner.soft { background: var(--primary-soft); border-color: var(--border); }
+  .banner ul { margin: 6px 0 0; padding-left: 18px; }
+
+  /* ============ FORMS ============ */
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+  .field-label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .field-label .optional { font-weight: 400; color: var(--text-muted); font-size: 12px; margin-left: 4px; }
+  select, input[type="text"], input[type="date"], input[type="search"], input[type="url"] {
+    width: 100%; padding: 12px 14px; border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+    font-size: 16px; background: var(--surface); color: var(--text); min-height: 46px; font-family: inherit;
+  }
+  textarea {
+    width: 100%; padding: 12px 14px; border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+    font-size: 16px; font-family: inherit; min-height: 80px; resize: vertical; background: var(--surface); color: var(--text);
+  }
+  select:focus, input:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 10px 16px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--surface);
+    font-size: 14px; color: var(--text); cursor: pointer; min-height: 44px; display: flex; align-items: center;
+    user-select: none; font-family: inherit;
+  }
+  .chip:active { transform: scale(0.97); }
+  .chip.selected { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  .chips[data-multi] .chip.selected::before { content: "✓"; margin-right: 6px; font-weight: 700; }
+  .chip.disabled { opacity: 0.45; cursor: default; text-decoration: line-through; }
+  .field.flash { outline: 2px solid var(--risk); border-radius: 10px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .check-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; min-height: 44px; border-bottom: 1px solid var(--border); }
+  .check-row:last-child { border-bottom: none; }
+  .check-row input { width: 24px; height: 24px; accent-color: var(--primary); flex-shrink: 0; }
+  .check-row .grow { flex: 1; min-width: 0; }
+  .dupbox { background: var(--primary-soft); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+  .dupbox a.row { background: var(--surface); border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 8px; }
+  .dupbox .btns { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+
+  .combo { position: relative; }
+  .combo-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 240px; overflow-y: auto; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow); z-index: 25; }
+  .combo-item { padding: 10px 14px; min-height: 44px; cursor: pointer; display: flex; flex-direction: column; justify-content: center; }
+  .combo-item:active, .combo-item:hover { background: var(--primary-soft); }
+  .combo-item .s { font-size: 12px; color: var(--text-muted); }
+  .combo-empty { padding: 12px 14px; color: var(--text-muted); font-size: 14px; }
+
+  /* ============ SHEET, TOAST, CONFIRM ============ */
+  .sheet-back { position: fixed; inset: 0; background: rgba(46, 42, 51, 0.35); z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: var(--surface); width: 100%; max-width: 720px; border-radius: var(--radius) var(--radius) 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .sheet .btn { width: 100%; margin-bottom: 10px; }
+  .sheet .btn:last-child { margin-bottom: 0; }
+  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--primary-dark); color: #fff; padding: 12px 18px; border-radius: 999px; font-size: 14px; z-index: 90; max-width: 90%; box-shadow: var(--shadow); }
+  .confirm-overlay { position: fixed; inset: 0; background: rgba(46, 42, 51, 0.35); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .confirm-overlay.show { display: flex; }
+  .confirm-card { background: var(--surface); border-radius: var(--radius); padding: 32px 28px; text-align: center; max-width: 320px; box-shadow: 0 8px 30px rgba(46,42,51,0.15); }
+  .confirm-check { width: 56px; height: 56px; border-radius: 50%; background: var(--success-soft); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+  .confirm-check svg { width: 28px; height: 28px; }
+  .confirm-check circle { stroke: var(--success); stroke-width: 2; fill: none; stroke-dasharray: 63; stroke-dashoffset: 63; animation: circleDraw 0.5s ease forwards; }
+  .confirm-check path { stroke: var(--success); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; animation: checkDraw 0.3s ease forwards 0.45s; }
+  @keyframes circleDraw { to { stroke-dashoffset: 0; } }
+  @keyframes checkDraw { to { stroke-dashoffset: 0; } }
+  .confirm-title { font-size: 17px; font-weight: 700; margin: 0 0 6px; }
+  .confirm-sub { font-size: 14px; color: var(--text-muted); margin: 0; }
+
+  /* ============ FEATURE SPEC TABLE ============ */
+  .spec-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  table.spec { border-collapse: collapse; min-width: 1100px; font-size: 13px; }
+  table.spec th { text-align: left; background: var(--primary-soft); color: var(--primary-dark); padding: 10px; position: sticky; top: 0; }
+  table.spec td { vertical-align: top; padding: 10px; border-top: 1px solid var(--border); }
+  .spec-view main, body.spec-view main { max-width: none; }
+
+  @media (prefers-reduced-motion: reduce) { .confirm-check circle, .confirm-check path { animation: none; stroke-dashoffset: 0; } .icon-btn.spin { animation: none; } }
+</style>
+<style>
+  /* ---- Insights-only styles (same tokens as above) ---- */
+  .fn-row { margin-bottom: 14px; }
+  .fn-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .fn-name { font-weight: 600; font-size: 15px; }
+  .fn-num { font-weight: 700; font-size: 18px; color: var(--primary-dark); }
+  .fn-num small { font-weight: 500; font-size: 13px; color: var(--text-muted); margin-left: 6px; }
+  .fn-track { background: var(--surface-soft); border-radius: 999px; height: 16px; overflow: hidden; }
+  .fn-bar { height: 100%; border-radius: 999px; background: var(--primary); min-width: 6px; }
+  .fn-bar.first { background: var(--primary-soft); border: 1px solid var(--primary); }
+  .fn-bar.won { background: var(--success); }
+  .fn-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { background: var(--surface-soft); border-radius: var(--radius-sm); padding: 12px; text-align: center; }
+  .stat b { display: block; font-size: 24px; color: var(--primary-dark); }
+  .stat span { font-size: 13px; color: var(--text-muted); }
+  .stat.warn b { color: var(--risk); }
+  .names { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+  .lost-line { padding: 6px 0; }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.mini th { text-align: right; font-weight: 600; color: var(--text-muted); padding: 6px 4px; font-size: 12px; }
+  table.mini th:first-child, table.mini td:first-child { text-align: left; }
+  table.mini td { text-align: right; padding: 8px 4px; border-top: 1px solid var(--border); }
+  .period-custom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .filters { margin-bottom: 14px; }
+  .filters .field { margin-bottom: 12px; }
+  .asof { font-size: 13px; color: var(--text-muted); margin: 0 2px 12px; }
+</style>
+<style>
+  /* ---- Period, tile and breakdown styles (same tokens) ---- */
+  .view-title { font-size: 20px; font-weight: 700; color: var(--primary-dark); margin: 2px 2px 12px; }
+  .view-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .view-tabs .tab { flex: 1 1 auto; white-space: normal; text-align: center; line-height: 1.25; }
+  .period-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 6px; }
+  .period-step .label { font-weight: 700; color: var(--primary-dark); text-align: center; flex: 1; }
+  .step-btn { width: 44px; height: 44px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--surface); color: var(--primary); font-size: 20px; cursor: pointer; font-family: inherit; }
+  .step-btn:disabled { opacity: 0.35; cursor: default; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 10px; margin-bottom: 8px; }
+  .tile { text-align: left; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 12px 14px; cursor: pointer; font-family: inherit; color: var(--text); min-height: 44px; box-shadow: var(--shadow); }
+  .tile.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .tile .t-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .tile .t-num { display: block; font-size: 22px; font-weight: 700; color: var(--primary-dark); margin: 2px 0; }
+  .tile .t-chg { font-size: 12px; font-weight: 600; }
+  .t-up { color: var(--success); } .t-down { color: var(--risk); } .t-flat { color: var(--text-muted); }
+  .tiles-note { font-size: 12px; color: var(--text-muted); margin: 0 2px 14px; }
+  .fchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .fchip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 14px; font-weight: 600; border: none; cursor: pointer; font-family: inherit; }
+  .fchip .x { font-size: 18px; line-height: 1; opacity: 0.85; }
+  .fchip small { font-weight: 400; opacity: 0.85; }
+  .dimchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .dimchips .chip.dim-off { opacity: 0.4; cursor: default; }
+  .trend { display: flex; align-items: flex-end; gap: 6px; height: 150px; overflow-x: auto; padding-top: 18px; }
+  .trend .col { flex: 1 0 28px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 28px; }
+  .trend .v { font-size: 11px; color: var(--text-muted); white-space: nowrap; margin-bottom: 2px; }
+  .trend .b { width: 70%; max-width: 38px; background: var(--primary); border-radius: 6px 6px 0 0; min-height: 3px; }
+  .trend .b.zero { background: var(--border); }
+  .trend-labels { display: flex; gap: 6px; overflow-x: hidden; }
+  .trend-labels span { flex: 1 0 28px; min-width: 28px; text-align: center; font-size: 11px; color: var(--text-muted); }
+  .vb-row { display: block; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--border); padding: 10px 2px; cursor: pointer; font-family: inherit; color: var(--text); min-height: 44px; }
+  .vb-row:last-child { border-bottom: none; }
+  .vb-row:active { background: var(--primary-soft); }
+  .vb-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 4px; }
+  .vb-name { font-weight: 600; font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
+  .vb-num { font-weight: 700; color: var(--primary-dark); white-space: nowrap; }
+  .vb-num small { font-weight: 500; color: var(--text-muted); margin-left: 6px; }
+  .vb-track { background: var(--surface-soft); border-radius: 999px; height: 12px; overflow: hidden; }
+  .vb-bar { height: 100%; border-radius: 999px; background: var(--primary); min-width: 4px; }
+  .notice { background: var(--surface-soft); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; color: var(--text-muted); margin-bottom: 14px; }
+</style>
+<style>
+  /* ---- Helpline Calls view ---- */
+  .cl-levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+  .cl-levels .stat { padding: 10px 2px; }
+  .cl-levels .stat span { font-size: 11px; }
+</style>
+</head>
+<body>
+
+<header id="hdr">
+  <img id="hLogo" class="hdr-logo" alt="" hidden>
+  <div class="hdr-title"><div class="title" id="hTitle"></div><div class="subtitle" id="hSub"></div></div>
+  <div id="hActions"></div>
+</header>
+<main id="view"><div class="loading-note">Loading…</div></main>
+<div class="bar" id="bar" hidden></div>
+<div class="confirm-overlay" id="confirmOverlay"><div class="confirm-card"><p class="confirm-title" id="confirmTitle"></p></div></div>
+
+<script>
+'use strict';
+/* ====================================================================
+   Ankahee Insights — read-only views (one HTML file), Ankahee v1
+   Two views: Pipeline (I02, I03, I05) reads the CRM web app, action
+   getInsights; Helpline Calls (I18 to I24) reads the Call Logs web app,
+   action getCallInsights. Shared: connect (I01), refresh (I08), views and
+   switcher (I09). Split from the combined page for Ankahee; TCH keeps its
+   own page, so a Pipeline change is made in both.
+   ==================================================================== */
+
+// ==== PURE BEGIN (core: no page access; tested on its own) ====
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+function parseD(s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; }
+function daysBetween(a, b) { return Math.round((parseD(b) - parseD(a)) / 86400000); }
+function addDays(s, n) { return new Date(parseD(s) + n * 86400000).toISOString().slice(0, 10); }
+function fmtD(s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? (+m[3]) + ' ' + MON[+m[2] - 1] + ' ' + m[1] : ''; }
+function fmtShort(s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? (+m[3]) + ' ' + MON[+m[2] - 1] : ''; }
+// ==== PURE END ====
+
+
+/* ---------- page helpers ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const escA = esc;
+function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+const S = { views: {}, active: '', logo: '' };   // S.views[id] = { url, key, data, loaded }
+const VIEWS = {};                                // filled by each view file: VIEWS[id] = { label, param, lastKey, action, init, render }
+const mem = {};
+// Stored on this device: ns '' = whole page, ns = hash of a web app address = that address.
+const store = {
+  k(ns, k) { return 'ins.' + (ns ? ns + '.' : '') + k; },
+  get(ns, k) { try { return localStorage.getItem(this.k(ns, k)); } catch (e) { return mem[this.k(ns, k)] || null; } },
+  set(ns, k, v) { try { localStorage.setItem(this.k(ns, k), v); } catch (e) { mem[this.k(ns, k)] = v; } },
+  del(ns, k) { try { localStorage.removeItem(this.k(ns, k)); } catch (e) { delete mem[this.k(ns, k)]; } }
+};
+async function api(view, action) {
+  const q = 'action=' + encodeURIComponent(action) + '&key=' + encodeURIComponent(view.key || '');
+  let res;
+  try { res = await fetch(view.url + (view.url.indexOf('?') >= 0 ? '&' : '?') + q); }
+  catch (e) { throw new Error("Couldn't reach the tool. Check the connection and try again."); }
+  let json;
+  try { json = await res.json(); } catch (e) { throw new Error('The tool sent back something unexpected. Check the web app address.'); }
+  if (!json.ok) throw new Error(json.error || 'Something went wrong.');
+  return json.data;
+}
+function mixHex(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = s => { const x = (pa >> s) & 255, y = (pb >> s) & 255; return Math.round(x + (y - x) * t); };
+  return '#' + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, '0')).join('');
+}
+function applyBrand(c) {
+  if (!/^#[0-9a-f]{6}$/i.test(c || '')) return;
+  const st = document.documentElement.style;
+  st.setProperty('--primary', c); st.setProperty('--primary-dark', mixHex(c, '#000000', 0.25)); st.setProperty('--primary-soft', mixHex(c, '#ffffff', 0.88));
+}
+function setChrome(title, sub, actions) {
+  $('#hTitle').textContent = title || ''; $('#hSub').textContent = sub || ''; $('#hActions').innerHTML = actions || '';
+  const img = $('#hLogo'); if (img) { if (S.logo && img.getAttribute('src') !== S.logo) img.setAttribute('src', S.logo); img.hidden = !S.logo; }
+}
+function setBar(html) { const b = $('#bar'); if (!html) { b.hidden = true; b.innerHTML = ''; return; } b.hidden = false; b.innerHTML = '<div class="bar-error" id="barError"></div><div class="bar-inner">' + html + '</div>'; }
+function show(html, bar) { $('#view').innerHTML = html; setBar(bar); }
+function barError(msg) { const e = $('#barError'); if (e) { e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; } }
+let toastTimer = null;
+function toast(msg) {
+  let t = $('#toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+}
+const ACTS = {};
+document.addEventListener('click', e => {
+  const chip = e.target.closest('.chip[data-act]');
+  const a = chip || e.target.closest('[data-act]');
+  if (a && ACTS[a.dataset.act]) ACTS[a.dataset.act](a, e);
+});
+document.addEventListener('change', e => { const a = e.target.closest('[data-chg]'); if (a && ACTS[a.dataset.chg]) ACTS[a.dataset.chg](a, e); });
+function fieldInput(id, label, type, value, optional) { return '<div class="field"><label class="field-label">' + esc(label) + (optional ? '<span class="optional">optional</span>' : '') + '</label><input id="' + id + '" type="' + type + '" value="' + escA(value || '') + '" autocomplete="off"></div>'; }
+
+/* ==== BEGIN I09 — Views and the view switcher ================================ */
+/* @spec I09
+ * Feature: Views and view switcher
+ * Status: Modified in Ankahee v1
+ * Screen: Insights (top of every view)
+ * Delta: This page holds two views, Pipeline and Helpline Calls. Each is a separate block of code with its own spec tags, so one can be removed without touching the other. A switcher at the top moves between them, and a title line names the view on screen.
+ * Validations: Form: none. The switcher is not shown when only one view is available.
+ * Calculations: A view is available when the link used to open Insights carries its web app address: crm_pipeline for Pipeline, calls for Helpline Calls (an older link that carries url instead of crm_pipeline still opens Pipeline) [CONFIRMED]. When the link carries at least one of these, only the views named in the link are used and any other address remembered on the device is dropped, so a company's hub decides which views it shows [CONFIRMED]. When Insights is opened without a link (a bookmark), the addresses last remembered on the device are used [CONFIRMED]. If there is no address at all, the user is asked for them and can give one or both [CONFIRMED]. The view's name is set by its label in the code; the switcher tab and the title line use the same word, and nothing else depends on it [CONFIRMED]. The title line shows even when there is only one view and so no switcher [CONFIRMED]. The view last used is opened next time when it is still available, otherwise the first available view [CONFIRMED]. Each view keeps its own key, its own data and its own choices, so switching back finds the view as it was left [CONFIRMED]. Each view loads when it is first opened [CONFIRMED]. Refresh refreshes the view on screen only [CONFIRMED].
+ * Dependencies: I01; I02 to I05 (Pipeline); I18 to I24 (Helpline Calls); Ankahee Hub Insights link.
+ * @end */
+function availableViews() { return Object.keys(VIEWS).filter(id => S.views[id]); }
+function switcherHtml() {
+  const ids = availableViews();
+  if (ids.length < 2) return '';
+  return '<div class="view-tabs" role="tablist">' + ids.map(id => '<button class="tab' + (S.active === id ? ' active' : '') + '" role="tab" data-act="view" data-v="' + escA(id) + '">' + esc(VIEWS[id].label) + '</button>').join('') + '</div>';
+}
+// A view calls paint() with its own body; the header, switcher and brand are shared.
+function paint(body) {
+  const v = S.views[S.active];
+  setChrome('Insights', (v.data && v.data.config.workspaceName) || '', '<button class="icon-btn refresh" data-act="refresh" aria-label="Refresh" title="Refresh">&#8635;</button><button class="link-btn" data-act="spec">Feature Spec</button>');
+  document.body.classList.remove('spec-view');
+  show(switcherHtml() + '<h1 class="view-title">' + esc(VIEWS[S.active].label) + '</h1>' + body, '');
+}
+function render() { if (S.active && S.views[S.active] && S.views[S.active].data) VIEWS[S.active].render(); }
+ACTS.view = el => openView(el.dataset.v);
+function openView(id) {
+  if (!S.views[id]) return;
+  S.active = id; store.set('', 'view', id);
+  const v = S.views[id];
+  v.key = store.get(hashStr(v.url), 'key') || '';
+  if (v.data) { applyBrand(v.data.config.primaryColour); render(); } else loadView(id);
+}
+/* ==== END I09 ================================================================ */
+
+/* ==== BEGIN I01 — Connect with the Insights key ============================== */
+/* @spec I01
+ * Feature: Connect with the Insights key
+ * Status: Modified in Ankahee v1
+ * Screen: First open
+ * Delta: Start-up flow: the web app addresses (from the hub link, where Pipeline is crm_pipeline and Helpline Calls is calls, or typed once) and the Insights Team Key for each, both remembered on the device for that address. Each view asks for its own key. Ankahee v1 is a separate page from TCH's, without the Training view.
+ * Validations: Form: each address given must answer. The Pipeline key is required only when the CRM asks for one; the Helpline Calls key is always required. A wrong key shows a message and asks again.
+ * Calculations: Remembered values are kept per web app address [CONFIRMED]. Nothing can be changed from this tool: it only reads [CONFIRMED]. Today's date comes from the server in the Config timezone [CONFIRMED]. The logo is taken from the link and kept for the page [CONFIRMED]. The heading shows the workspace name of the view on screen [CONFIRMED].
+ * Dependencies: CRM Config: Insights Team Key, Team Key, Workspace Name, Primary Colour, Timezone; CRM getInsights; Call Logs script v6; I09; I18.
+ * @end */
+function viewConnect(msg) {
+  setChrome('Insights', '', '');
+  const ids = Object.keys(VIEWS);
+  show((msg ? '<div class="banner">' + esc(msg) + '</div>' : '') + '<div class="card">' + ids.map(id => fieldInput('cUrl_' + id, VIEWS[id].addressLabel, 'url', (S.views[id] || {}).url, ids.length > 1)).join('') + '</div>', '<button class="btn btn-primary" id="goUrl">Connect</button>');
+  $('#goUrl').addEventListener('click', async () => {
+    const given = {}; ids.forEach(id => { const x = $('#cUrl_' + id).value.trim(); if (x) given[id] = x; });
+    if (!Object.keys(given).length) { barError('Please enter a web app address.'); return; }
+    const b = $('#goUrl'); b.disabled = true; b.textContent = 'Checking…';
+    let bad = '';
+    for (const id of Object.keys(given)) {
+      let ok = false, url = given[id];
+      try { const r = await fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'action=ping'); ok = (await r.json()).ok; } catch (e) { ok = false; }
+      if (!ok) { bad = VIEWS[id].label; break; }
+    }
+    b.disabled = false; b.textContent = 'Connect';
+    if (bad) { barError('The ' + bad + ' address did not answer. Please check it and try again.'); return; }
+    ids.forEach(id => { if (given[id]) { store.set('', VIEWS[id].lastKey, given[id]); } else store.del('', VIEWS[id].lastKey); });
+    S.views = {}; ids.forEach(id => { if (given[id]) S.views[id] = { url: given[id], key: '', data: null }; });
+    openView(preferredView());
+  });
+}
+function viewKey(id, msg) {
+  setChrome('Insights', '', '');
+  const lab = availableViews().length > 1 ? ' for ' + VIEWS[id].label : '';
+  show(switcherHtml() + (msg ? '<div class="banner">' + esc(msg) + '</div>' : '') + '<div class="card">' + fieldInput('cKey', 'Insights key' + lab, 'text', '') + '</div>', '<button class="btn btn-primary" id="goKey">Open</button>');
+  $('#goKey').addEventListener('click', () => {
+    const k = $('#cKey').value.trim(); if (!k) { barError('Please enter the key.'); return; }
+    const v = S.views[id]; v.key = k; store.set(hashStr(v.url), 'key', k); loadView(id);
+  });
+}
+function preferredView() { const ids = availableViews(), last = store.get('', 'view'); return ids.indexOf(last) >= 0 ? last : ids[0]; }
+async function loadView(id) {
+  setChrome('Insights', '', ''); show(switcherHtml() + '<div class="loading-note">Loading…</div>');
+  try { await refreshView(id); }
+  catch (e) {
+    if (/key/i.test(e.message)) { const v = S.views[id], had = !!v.key; store.del(hashStr(v.url), 'key'); v.key = ''; viewKey(id, had ? e.message : ''); return; }
+    show(switcherHtml() + '<div class="empty">' + esc(e.message) + '<br><button class="btn btn-primary" data-act="retry">Try again</button><br><button class="link-btn" data-act="changeUrl">Change web app address</button></div>'); return;
+  }
+  if (S.active === id) render();
+}
+async function refreshView(id) {
+  const v = S.views[id], d = VIEWS[id].load ? await VIEWS[id].load(v) : await api(v, VIEWS[id].action);
+  v.data = d; applyBrand(d.config.primaryColour);
+  if (VIEWS[id].init) VIEWS[id].init(d);
+}
+ACTS.retry = () => loadView(S.active);
+ACTS.changeUrl = () => viewConnect();
+ACTS.refresh = async el => {
+  el.disabled = true; el.classList.add('spin');
+  try { await refreshView(S.active); render(); toast('Up to date.'); } catch (e) { el.disabled = false; el.classList.remove('spin'); toast(e.message); }
+};
+/* ==== END I01 ================================================================ */
+
+ACTS.spec = () => {
+  setChrome('Feature Spec', '', '<button class="link-btn" data-act="back">Back</button>');
+  document.body.classList.add('spec-view');
+  const mark = s => esc(s).replace(/\[CONFIRMED[^\]]*\]/g, m => '<span class="badge st-conv">' + m.slice(1, -1) + '</span>').replace(/\[UNVERIFIED[^\]]*\]/g, m => '<span class="badge cold">' + m.slice(1, -1) + '</span>');
+  show('<div class="spec-wrap"><table class="spec"><thead><tr><th>Sr No</th><th>Feature</th><th>New / Modified</th><th>Screen / Location</th><th>Delta</th><th>Validations</th><th>Calculations</th><th>Dependencies</th></tr></thead><tbody>'
+    + FEATURE_SPEC.map((f, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + esc(f.feature) + '</b></td><td>' + esc(f.status) + '</td><td>' + esc(f.screen) + '</td><td>' + esc(f.delta) + '</td><td>' + esc(f.validations) + '</td><td>' + mark(f.calculations) + '</td><td>' + esc(f.dependencies) + '</td></tr>').join('') + '</tbody></table></div>', '');
+};
+ACTS.back = () => render();
+
+/* ==== BEGIN I08 — Refresh ===================================================== */
+/* @spec I08
+ * Feature: Refresh
+ * Status: New in v1
+ * Screen: Header
+ * Delta: New refresh button in the header that fetches the latest numbers without reloading the page. The campaign, period and filter choices are kept. In v4 it refreshes the view that is on screen.
+ * Validations: Form: none.
+ * Calculations: Refresh fetches the same data as the first load and redraws the view [CONFIRMED]. If the fetch fails, a message appears and the numbers on screen are kept [CONFIRMED].
+ * Dependencies: I01.
+ * @end */
+/* ==== END I08 ================================================================ */
+
+
+/* ====================================================================
+   PIPELINE VIEW (I02, I03, I05) — reads the CRM web app, action getInsights.
+   Moved into the registry unchanged in v4; only where it keeps its data
+   changed (PL.data and PL.ui instead of S.data and S.ui).
+   ==================================================================== */
+const PL = { data: null, ui: { campaign: null, period: '7', from: '', to: '' } };
+
+// ==== PURE BEGIN (pipeline) ====
+// Period: Last 7 days and Last 30 days roll back from today (today included); This week runs Monday to today.
+function periodRange(kind, today, cFrom, cTo) {
+  if (kind === 'week') { const dow = new Date(parseD(today)).getUTCDay(); return { from: addDays(today, -((dow + 6) % 7)), to: today }; }
+  if (kind === '30') return { from: addDays(today, -29), to: today };
+  if (kind === 'custom') {
+    let f = cFrom || today, t = cTo || today;
+    if (f > t) { const x = f; f = t; t = x; }
+    return { from: f, to: t };
+  }
+  return { from: addDays(today, -6), to: today };
+}
+function periodLabel(r) { return r.from === r.to ? fmtD(r.from) : fmtShort(r.from) + ' to ' + fmtD(r.to); }
+
+function computeInsights(data, opts) {
+  opts = opts || {};
+  const today = data.config.today;
+  const stages = data.lists.stage, kinds = data.lists.stageKind || {};
+  const kindOf = s => kinds[s] || '';
+  const funnelStages = stages.filter(s => kindOf(s) === 'Open' || kindOf(s) === 'Won');
+  const fi = {}; funnelStages.forEach((s, i) => { fi[s] = i; });
+  const first = funnelStages[0] || '';
+  const orgById = {}; data.orgs.forEach(o => { orgById[o['Org ID']] = o; });
+  function resolve(id) { for (let h = 0; h < 6; h++) { const o = orgById[id]; if (o && o['Record Status'] === 'Archived' && o['Archived To']) id = o['Archived To']; else break; } return id; }
+  const orgName = id => { const o = orgById[resolve(id)]; return o ? o['Org Name'] : id; };
+  const prodName = {}; data.products.forEach(p => { prodName[p['Product ID']] = p['Product Name']; });
+  const E = data.engagements.filter(e => !opts.campaign || e['Campaign ID'] === opts.campaign);
+  const histBy = {};
+  data.stageHistory.forEach(h => { (histBy[h['Engagement ID']] = histBy[h['Engagement ID']] || []).push(h); });
+  const range = opts.range || periodRange('7', today);
+
+  const reached = funnelStages.map(() => 0), nowHere = funnelStages.map(() => 0);
+  const lostBy = {}; // lost stage -> { total, left: {stage: n} }
+  const outcome = {}; // college -> { bucket, stage }: its last change in the period
+  const prods = {};
+  E.forEach(e => {
+    const id = e['Engagement ID'], cur = e['Stage'];
+    if (e['Product ID']) prods[e['Product ID']] = prodName[e['Product ID']] || e['Product ID'];
+    let rows = (histBy[id] || []).slice().sort((a, b) => (a['Changed On'] + a['Log ID']).localeCompare(b['Changed On'] + b['Log ID']))
+      .map(h => ({ from: h['From Stage'], to: h['To Stage'], on: h['Changed On'] || '' }));
+    if (!rows.length) rows = [{ from: '', to: cur, on: e['Stage Changed On'] || e['Start Date'] || '' }];
+    let far = 0;
+    rows.forEach(r => [r.from, r.to].forEach(s => { if (fi[s] !== undefined) far = Math.max(far, fi[s]); }));
+    if (fi[cur] !== undefined) far = Math.max(far, fi[cur]);
+    for (let i = 0; i <= far; i++) reached[i]++;
+    if (fi[cur] !== undefined) nowHere[fi[cur]]++;
+    if (kindOf(cur) === 'Lost') {
+      const lb = lostBy[cur] = lostBy[cur] || { total: 0, left: {} };
+      lb.total++;
+      const lr = rows[rows.length - 1];
+      const from = (lr && lr.to === cur && fi[lr.from] !== undefined) ? lr.from : 'Before history';
+      lb.left[from] = (lb.left[from] || 0) + 1;
+    }
+    // movement inside the period: each college counted once, by its last change
+    const org = resolve(e['Org ID']);
+    rows.forEach(r => {
+      const d = (r.on || '').slice(0, 10);
+      if (!d || d < range.from || d > range.to) return;
+      const k = kindOf(r.to), ti = fi[r.to], ff = fi[r.from];
+      if (r.from === '' && r.to === first) return; // a new engagement is not movement
+      if (k === 'Lost') outcome[org] = { bucket: 'lost', stage: r.to };
+      else if (k === 'Won') outcome[org] = { bucket: 'signed', stage: r.to };
+      else if (k === 'Open') {
+        const ahead = (ff !== undefined) ? ti > ff : (r.from === '' ? ti > 0 : false);
+        if (ahead) outcome[org] = { bucket: 'ahead', stage: r.to };
+      }
+    });
+  });
+  const mv = { ahead: [], signed: [], lost: [] };
+  Object.keys(outcome).forEach(org => { mv[outcome[org].bucket].push({ org: orgName(org), stage: outcome[org].stage }); });
+  Object.keys(mv).forEach(k => mv[k].sort((a, b) => a.org.localeCompare(b.org)));
+  return {
+    total: E.length, range: range, today: today,
+    funnel: funnelStages.map((s, i) => ({ stage: s, kind: kindOf(s), reached: reached[i], now: nowHere[i], pct: i === 0 ? null : (reached[i - 1] ? Math.round(reached[i] / reached[i - 1] * 100) : 0) })),
+    lost: stages.filter(s => kindOf(s) === 'Lost').map(s => ({ stage: s, total: (lostBy[s] || { total: 0 }).total, left: lostBy[s] ? lostBy[s].left : {} })),
+    movement: mv,
+    productNames: Object.keys(prods).map(k => prods[k]).sort((a, b) => a.localeCompare(b)),
+    stageOrder: stages
+  };
+}
+// The breakdown is shown only when the log names the stage for every college that left; otherwise just the total is shown.
+function leftText(lost, order) {
+  if (!lost.total || lost.left['Before history']) return '';
+  return order.filter(s => lost.left[s]).map(s => lost.left[s] + ' after ' + s).join(', ');
+}
+// ==== PURE END ====
+
+/* ==== BEGIN I02 — Pipeline funnel ============================================= */
+/* @spec I02
+ * Feature: Pipeline funnel
+ * Status: Modified in v6
+ * Screen: Insights > Pipeline
+ * Delta: New first view of the Insights tool: one bar for each Open or Won stage, in the order of the Lists tab, showing how many colleges reached that stage, the conversion from the previous stage and how many are there now. Colleges that left are shown below the bars. Meant to be read at a glance or shared as a screenshot. In v2 the college count is removed from the heading (it always equals the first bar), and a line under the heading names the campaign and the products in it. In v6 the Pipeline heading inside the card is removed because the view title (see I09) now says it.
+ * Validations: Form: none. Stages are never written in the tool; if the Stage list has no Open or Won stage the tool says so.
+ * Calculations: An engagement has reached a stage when the furthest Open or Won stage it has been in, taken from the Stage History log and its current stage, is that stage or later [CONFIRMED]. Reached is therefore never lower for a later stage [CONFIRMED]. Conversion is the stage's reached count as a percentage of the previous bar's reached count [CONFIRMED]. Now here is the number of engagements whose current stage is that stage [CONFIRMED]. An engagement with no Stage History rows is treated as having one row for its current stage dated by Stage Changed On [CONFIRMED]. A Lost engagement with no history counts only at the first stage [CONFIRMED]. The funnel is always as of today and is not affected by the period [CONFIRMED]. Left here: for each Lost stage, the stage each engagement was in just before it moved to Lost, named exactly as in the Lists tab [CONFIRMED]. The breakdown is shown only when the log names that stage for every college that left; otherwise only the total is shown [CONFIRMED]. The products line lists the distinct product names of the engagements in the view, in alphabetical order, joined by commas [CONFIRMED]. The count of colleges is not shown in the heading because the first bar always equals it [CONFIRMED]. Bars: first stage soft purple, other Open stages purple, Won green [CONFIRMED].
+ * Dependencies: Engagements; Stage History; Lists (Company): Stage, Stage Kind; Products; F23 (getInsights); F22 (log written by the CRM); I05 (campaign filter); Products.
+ * @end */
+function funnelHtml(r) {
+  if (!r.funnel.length) return '<div class="card"><div class="empty">The Stage list has no Open or Won stage yet.</div></div>';
+  const top = Math.max(r.funnel[0].reached, 1);
+  const bars = r.funnel.map((f, i) => '<div class="fn-row"><div class="fn-head"><div class="fn-name">' + esc(f.stage) + '</div><div class="fn-num">' + f.reached + (f.pct === null ? '' : '<small>' + f.pct + '%</small>') + '</div></div>'
+    + '<div class="fn-track"><div class="fn-bar' + (f.kind === 'Won' ? ' won' : i === 0 ? ' first' : '') + '" style="width:' + Math.max(f.reached / top * 100, f.reached ? 3 : 0) + '%"></div></div>'
+    + '<div class="fn-sub">' + (f.now ? f.now + ' there now' : 'None there now') + '</div></div>').join('');
+  const lost = r.lost.filter(l => l.total).map(l => '<div class="lost-line"><b>' + esc(l.stage) + ' · ' + l.total + '</b>' + (leftText(l, r.funnel.map(f => f.stage)) ? '<div class="fn-sub">' + esc(leftText(l, r.funnel.map(f => f.stage))) + '</div>' : '') + '</div>').join('');
+  const camp = campaignLabel() || 'All campaigns';
+  return '<div class="card"><div class="asof">' + esc([camp].concat(r.productNames).join(' · ')) + '</div>' + bars + '</div>'
+    + (lost ? '<div class="card"><div class="card-title">Left the pipeline</div>' + lost + '</div>' : '');
+}
+/* ==== END I02 ================================================================ */
+/* ==== BEGIN I03 — Movement in the period ===================================== */
+/* @spec I03
+ * Feature: Movement in the period
+ * Status: Modified in v3
+ * Screen: Insights > Pipeline > This period
+ * Delta: New card with the period chips (Last 7 days, This week, Last 30 days, Custom) and three counts: moved ahead, signed off and moved to a Lost stage, each with the college names. A Custom period shows From and To dates. In v2 every college is counted once, under its last change in the period. In v3 the Moved ahead names are listed one row per stage, for example Reached out followed by its colleges and In discussion followed by its colleges; Signed off and the Lost stage list names only.
+ * Validations: Form: Custom needs two dates; if From is after To the two are swapped. Both dates are included.
+ * Calculations: Last 7 days is today and the six days before; Last 30 days is today and the 29 days before; This week is Monday to today; all are rolling from today [CONFIRMED]. Default is Last 7 days [CONFIRMED]. Each college is counted once, under its last change in the period: Moved ahead when that change went to a later Open stage, Signed off when it went to the Won stage, Moved to Lost when it went to a Lost stage [CONFIRMED]. The three counts never overlap, so a college that advanced and then declined appears only under Lost [CONFIRMED]. Under Moved ahead the colleges are grouped by the stage they moved to, one row per stage in the order of the Lists tab, and a stage with no movement has no row [CONFIRMED]. Names inside a row are alphabetical and all are shown [CONFIRMED]. Signed off and the Lost stage list names only, since the stage is the label [CONFIRMED]. A new engagement's first row (created at the first stage) is not movement [CONFIRMED]. The date of a change is the date part of Changed On [CONFIRMED]. The period applies only to this card; the funnel and Needs attention are always as of today [CONFIRMED].
+ * Dependencies: Stage History; Engagements; Orgs; Lists (Company): Stage, Stage Kind; I02.
+ * @end */
+function namesLine(label, list) {
+  if (!list.length) return '';
+  return '<div class="names"><b>' + esc(label) + ':</b> ' + list.map(x => esc(x.org)).join(', ') + '</div>';
+}
+function aheadRows(list, order) {
+  if (!list.length) return '';
+  return '<div class="names"><b>Moved ahead</b></div>' + order.filter(s => list.some(x => x.stage === s)).map(s =>
+    '<div class="names">' + esc(s) + ' - ' + list.filter(x => x.stage === s).map(x => esc(x.org)).join(', ') + '</div>').join('');
+}
+function movementHtml(r) {
+  const m = r.movement, ui = PL.ui;
+  const chips = [['7', 'Last 7 days'], ['week', 'This week'], ['30', 'Last 30 days'], ['custom', 'Custom']];
+  const lostLabel = r.lost.length ? r.lost[0].stage : 'Lost';
+  return '<div class="card"><div class="card-title">Movement</div><div class="chips" style="margin-bottom:6px">'
+    + chips.map(c => '<button class="chip' + (ui.period === c[0] ? ' selected' : '') + '" data-act="period" data-v="' + c[0] + '">' + c[1] + '</button>').join('') + '</div>'
+    + (ui.period === 'custom' ? '<div class="period-custom"><div class="field" style="margin:0"><label class="field-label">From</label><input type="date" id="pFrom" data-chg="pdate" value="' + escA(r.range.from) + '"></div><div class="field" style="margin:0"><label class="field-label">To</label><input type="date" id="pTo" data-chg="pdate" value="' + escA(r.range.to) + '"></div></div>' : '')
+    + '<div class="asof">' + esc(periodLabel(r.range)) + '</div>'
+    + '<div class="stat-grid"><div class="stat"><b>' + m.ahead.length + '</b><span>Moved ahead</span></div><div class="stat"><b>' + m.signed.length + '</b><span>Signed off</span></div><div class="stat"><b>' + m.lost.length + '</b><span>' + esc(lostLabel) + '</span></div></div>'
+    + aheadRows(m.ahead, r.stageOrder) + namesLine('Signed off', m.signed) + namesLine(lostLabel, m.lost) + '</div>';
+}
+ACTS.period = el => { PL.ui.period = el.dataset.v; if (PL.ui.period === 'custom' && !PL.ui.from) { PL.ui.from = periodRange('7', PL.data.config.today).from; PL.ui.to = PL.data.config.today; } render(); };
+ACTS.pdate = () => { PL.ui.from = $('#pFrom').value; PL.ui.to = $('#pTo').value; render(); };
+/* ==== END I03 ================================================================ */
+/* ==== BEGIN I05 — Campaign filter ============================================= */
+/* @spec I05
+ * Feature: Campaign filter
+ * Status: New in v1
+ * Screen: Insights > Pipeline (top)
+ * Delta: New choice at the top of the Pipeline view to look at one campaign or all engagements. Chips for up to six choices, a dropdown for more.
+ * Validations: Form: none.
+ * Calculations: The view opens on the most recent active campaign (by Start Date), or on All when there are no campaigns [CONFIRMED]. All shows every engagement, including ones with no campaign [CONFIRMED]. The choice applies to the funnel, movement, needs attention and the product table [CONFIRMED]. Overdue follow-ups not linked to an engagement are counted only under All [CONFIRMED].
+ * Dependencies: Campaigns (company sheet); Engagements: Campaign ID.
+ * @end */
+function filterHtml() {
+  const cs = PL.data.campaigns;
+  if (!cs.length) return '';
+  const opts = [{ v: '', l: 'All' }].concat(cs.map(c => ({ v: c['Campaign ID'], l: c['Campaign Name'] })));
+  if (opts.length <= 6) return '<div class="filters"><div class="chips">' + opts.map(o => '<button class="chip' + (PL.ui.campaign === o.v ? ' selected' : '') + '" data-act="camp" data-v="' + escA(o.v) + '">' + esc(o.l) + '</button>').join('') + '</div></div>';
+  return '<div class="filters"><div class="field"><label class="field-label">Campaign</label><select data-chg="campsel">' + opts.map(o => '<option value="' + escA(o.v) + '"' + (PL.ui.campaign === o.v ? ' selected' : '') + '>' + esc(o.l) + '</option>').join('') + '</select></div></div>';
+}
+ACTS.camp = el => { PL.ui.campaign = el.dataset.v; render(); };
+ACTS.campsel = el => { PL.ui.campaign = el.value; render(); };
+/* ==== END I05 ================================================================ */
+
+/* ---------- Pipeline view ---------- */
+function currentResult() {
+  const d = PL.data;
+  return computeInsights(d, { campaign: PL.ui.campaign || '', range: periodRange(PL.ui.period, d.config.today, PL.ui.from, PL.ui.to) });
+}
+function campaignLabel() {
+  const c = PL.data.campaigns.find(x => x['Campaign ID'] === PL.ui.campaign);
+  return c ? c['Campaign Name'] : '';
+}
+function defaultCampaign(d) {
+  const act = d.campaigns.filter(c => String(c['Active']).toLowerCase() === 'yes').sort((a, b) => (b['Start Date'] || '').localeCompare(a['Start Date'] || ''));
+  return act.length ? act[0]['Campaign ID'] : '';
+}
+VIEWS.pipeline = {
+  label: 'Outreach Campaign Pipeline', addressLabel: 'CRM web app address (Pipeline)', param: 'crm_pipeline', legacyParam: 'url', lastKey: 'lastUrl', action: 'getInsights',
+  init(d) { PL.data = d; if (PL.ui.campaign === null) PL.ui.campaign = defaultCampaign(d); },
+  render() {
+    const d = PL.data, r = currentResult();
+    const warn = (d.stageWarnings || []).length ? '<div class="banner"><b>A few things to fix in the Stage list</b><ul>' + d.stageWarnings.map(x => '<li>' + esc(x.message) + '</li>').join('') + '</ul></div>' : '';
+    paint(warn + filterHtml() + '<div class="asof">As of ' + esc(fmtD(d.config.today)) + '</div>' + funnelHtml(r) + movementHtml(r));
+  }
+};
+
+
+/* ====================================================================
+   HELPLINE CALLS VIEW (I18 to I24) — reads the Call Logs web app, action
+   getCallInsights. Self-contained: delete this block and its Feature Spec
+   rows to remove the view. Uses the shared page helpers and styles only.
+   ==================================================================== */
+const CL = { data: null, recs: [], ui: { period: 'quarter', offset: 0, from: '', to: '', metric: 'calls', dim: 'type', filters: {}, showAll: false, touched: false } };
+
+// ==== PURE BEGIN (calls) ====
+const CL_PERIODS = [['month', 'This month'], ['quarter', 'This quarter'], ['half', 'This half-year'], ['year', 'This year'], ['custom', 'Custom']];
+const CL_DIMS = [['type', 'Type of call'], ['risk', 'Risk level'], ['problem', 'Nature of problem'], ['callerType', 'Type of caller'], ['age', 'Age'], ['gender', 'Gender'], ['duration', 'Duration'], ['language', 'Language'], ['occupation', 'Occupation'], ['support', 'Support system'], ['day', 'Day'], ['volunteer', 'Volunteer']];
+const CL_BEFRIENDING_DIMS = ['problem', 'callerType', 'age', 'language', 'occupation', 'support'];
+const CL_MINUTES = { '0to5': 2.5, '5to15': 10, '15to30': 22.5, '30to60': 45, '60to90': 75, '>90': 90 };
+const CL_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const CL_NONE = 'Not recorded';
+function clDurationKey(s) { return String(s || '').toLowerCase().replace(/\s*(minutes|minute|mins|min)\.?\s*$/, '').replace(/\s+/g, ''); }
+function clList(s) { const a = String(s || '').split(',').map(x => x.trim()).filter(Boolean); return a.length ? Array.from(new Set(a)) : [CL_NONE]; }
+function clRecs(data) {
+  return data.calls.map(c => {
+    const dk = clDurationKey(c.du), known = Object.prototype.hasOwnProperty.call(CL_MINUTES, dk);
+    const level = /^L[0-3]$/.test(c.rl) ? c.rl : '';
+    const one = v => [v || CL_NONE];
+    const durLabel = known ? (dk === '>90' ? '> 90' : dk.replace('to', ' to ')) + ' min' : (c.du || CL_NONE);
+    return {
+      date: c.d, befriending: c.t === 'Befriending', minutes: known ? CL_MINUTES[dk] : null, level: level,
+      assessed: c.ra === 'Yes', selfHarm: c.sh === 'Yes', promise: c.sp === 'Yes', deescalated: c.de === 'Yes', help: c.hp === 'Yes',
+      dims: {
+        type: one(c.t), risk: [level || 'Not assessed'], problem: clList(c.np), callerType: one(c.tc), age: one(c.age), gender: one(c.g),
+        duration: [durLabel], language: one(c.lang), occupation: one(c.occ), support: clList(c.ss),
+        day: [CL_DAYS[new Date(parseD(c.d)).getUTCDay()]], volunteer: one(c.v)
+      }
+    };
+  });
+}
+function clAddMonths(s, n) { const d = new Date(parseD(s)); const m = d.getUTCFullYear() * 12 + d.getUTCMonth() + n; return Math.floor(m / 12) + '-' + String(m % 12 + 1).padStart(2, '0') + '-01'; }
+function clMonthsIn(kind) { return kind === 'month' ? 1 : kind === 'quarter' ? 3 : kind === 'half' ? 6 : 12; }
+function clPeriod(kind, today, yearStart, offset, cFrom, cTo) {
+  if (kind === 'custom') {
+    let f = cFrom || today, t = cTo || today;
+    if (f > t) { const x = f; f = t; t = x; }
+    return { from: f, to: t };
+  }
+  const len = clMonthsIn(kind), m0 = new Date(parseD(today)).getUTCMonth();
+  const back = kind === 'month' ? 0 : ((m0 - ((+yearStart || 1) - 1) + 12) % 12) % len;
+  const from = clAddMonths(today, -back - (offset || 0) * len);
+  return { from: from, to: addDays(clAddMonths(from, len), -1) };
+}
+// A running period is compared with the same number of days of the one before; a finished one with all of it.
+function clPrevious(kind, range, today) {
+  if (kind === 'custom') { const n = daysBetween(range.from, range.to) + 1; return { from: addDays(range.from, -n), to: addDays(range.from, -1) }; }
+  const from = clAddMonths(range.from, -clMonthsIn(kind)), end = addDays(range.from, -1);
+  if (range.to <= today) return { from: from, to: end };
+  const to = addDays(from, Math.max(daysBetween(range.from, today), 0));
+  return { from: from, to: to > end ? end : to };
+}
+function clPeriodLabel(kind, range, yearStart) {
+  const my = s => MON[+s.slice(5, 7) - 1] + ' ' + s.slice(0, 4);
+  if (kind === 'custom') return range.from === range.to ? fmtD(range.from) : (range.from.slice(0, 4) === range.to.slice(0, 4) ? fmtShort(range.from) : fmtD(range.from)) + ' to ' + fmtD(range.to);
+  if (kind === 'month') return MONTH_FULL[+range.from.slice(5, 7) - 1] + ' ' + range.from.slice(0, 4);
+  if (kind === 'year') { const y = +range.from.slice(0, 4); return (+yearStart || 1) === 1 ? String(y) : y + '-' + String((y + 1) % 100).padStart(2, '0'); }
+  return (range.from.slice(0, 4) === range.to.slice(0, 4) ? MON[+range.from.slice(5, 7) - 1] : my(range.from)) + ' – ' + my(range.to);
+}
+function clInRange(recs, range) { return recs.filter(r => r.date >= range.from && r.date <= range.to); }
+function clFilter(recs, filters) {
+  const keys = Object.keys(filters);
+  return recs.filter(r => keys.every(k => (CL_BEFRIENDING_DIMS.indexOf(k) < 0 || r.befriending) && r.dims[k].indexOf(filters[k]) >= 0));
+}
+function clTotals(recs) {
+  let minutes = 0, timed = 0, high = 0; const vols = new Set();
+  recs.forEach(r => {
+    if (r.minutes !== null) { minutes += r.minutes; timed++; }
+    if (r.level === 'L2' || r.level === 'L3') high++;
+    if (r.dims.volunteer[0] !== CL_NONE) vols.add(r.dims.volunteer[0]);
+  });
+  return { calls: recs.length, minutes: minutes, timed: timed, average: timed ? minutes / timed : 0, high: high, volunteers: vols.size };
+}
+function clSafety(recs) {
+  const bf = recs.filter(r => r.befriending), at = l => recs.filter(r => r.level === l);
+  const esc23 = at('L2').concat(at('L3')), l3 = at('L3');
+  const n = (list, f) => ({ n: list.filter(f).length, of: list.length });
+  return {
+    assessed: n(bf, r => r.assessed), selfHarm: n(bf, r => r.selfHarm), promise: n(esc23, r => r.promise),
+    deescalated: n(l3, r => r.deescalated), help: n(l3, r => r.help),
+    levels: ['L0', 'L1', 'L2', 'L3', ''].map(l => ({ label: l || 'Not assessed', n: at(l).length }))
+  };
+}
+function clBreakdown(recs, metric, dim) {
+  const base = CL_BEFRIENDING_DIMS.indexOf(dim) >= 0 ? recs.filter(r => r.befriending) : recs;
+  const m = new Map();
+  base.forEach(r => r.dims[dim].forEach(v => { if (!m.has(v)) m.set(v, []); m.get(v).push(r); }));
+  const total = metric === 'calls' ? base.length : clTotals(base).minutes;
+  const rows = [];
+  m.forEach((list, label) => {
+    const t = clTotals(list), value = metric === 'calls' ? t.calls : t.minutes;
+    if (value > 0) rows.push({ label: label, value: value, share: total ? value / total : 0, totals: t });
+  });
+  rows.sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+  return { rows: rows, base: base.length };
+}
+function clTrend(recs, metric, range) {
+  const out = []; let s = range.from.slice(0, 7) + '-01';
+  while (s <= range.to && out.length < 120) {
+    const ym = s.slice(0, 7), t = clTotals(clInRange(recs, range).filter(r => r.date.slice(0, 7) === ym));
+    out.push({ label: MON[+ym.slice(5, 7) - 1] + ' ' + ym.slice(2, 4), value: metric === 'calls' ? t.calls : t.minutes });
+    s = clAddMonths(s, 1);
+  }
+  return out;
+}
+function clTime(min) {
+  const m = Math.round(min || 0), h = Math.floor(m / 60);
+  return h ? h + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm';
+}
+function clChange(cur, prev) {
+  if (!cur && !prev) return '–';
+  if (!prev) return 'new';
+  const p = Math.round((cur - prev) / prev * 100);
+  return p === 0 ? '0%' : (p > 0 ? '▲ ' : '▼ ') + Math.abs(p) + '%';
+}
+// The view opens on this quarter, or on the previous one while this quarter has no call yet.
+function clOpeningOffset(recs, today, yearStart) {
+  const has = off => clInRange(recs, clPeriod('quarter', today, yearStart, off)).length > 0;
+  return !has(0) && has(1) ? 1 : 0;
+}
+// ==== PURE END ====
+
+/* ==== BEGIN I18 — Calls: view and data ======================================= */
+/* @spec I18
+ * Feature: Helpline Calls view and its data
+ * Status: New in Ankahee v1
+ * Screen: Insights > Helpline Calls
+ * Delta: View of Insights for the helpline, shown when the link carries the Call Log web app address (calls). It reads one entry per logged call with only the fields it counts.
+ * Validations: Form: the Insights key is compulsory. No key set in the Call Logs sheet means nothing is shown. The key is sent in the request body, never in the web address, and only after the web app has answered a check that needs no key.
+ * Calculations: A call is every logged row, including silent and SDC calls [CONFIRMED]. Caller names, comments and block details are never sent to the page [CONFIRMED]. Volunteers show by their Name in Reference Data, else by pseudonym [CONFIRMED]. A row whose date of call cannot be read is left out [UNVERIFIED — NEEDS CONFIRMATION].
+ * Dependencies: Call Logs script v6 (getCallInsights, ping); Config tab: Insights Team Key; Logs; Volunteers: Pseudonym, Name; I01; I09.
+ * @end */
+async function clLoad(v) {
+  const join = v.url.indexOf('?') >= 0 ? '&' : '?';
+  let ready;
+  try { ready = await (await fetch(v.url + join + 'action=ping')).json(); }
+  catch (e) { throw new Error("Couldn't reach the tool. Check the connection and try again."); }
+  // An older script would save this request as a call, so nothing is sent until ping answers.
+  if (!ready.ok) throw new Error('The Call Log script needs updating before this view can open.');
+  if (!v.key) throw new Error('Please enter the key.');
+  let json;
+  try { json = await (await fetch(v.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getCallInsights', key: v.key }) })).json(); }
+  catch (e) { throw new Error("Couldn't reach the tool. Check the connection and try again."); }
+  if (!json.ok) throw new Error(json.error || 'Something went wrong.');
+  return json.data;
+}
+/* ==== END I18 ================================================================ */
+
+/* ==== BEGIN I19 — Calls: period ============================================== */
+/* @spec I19
+ * Feature: Calls period
+ * Status: New in Ankahee v1
+ * Screen: Insights > Helpline Calls (top)
+ * Delta: Period choice: This month, This quarter, This half-year, This year and Custom, with arrows to earlier periods.
+ * Validations: Form: Custom needs two dates; if From is after To they are swapped. Both dates are included. The forward arrow is off on the current period.
+ * Calculations: A call falls in the period of its date of call [CONFIRMED]. The year starts in January, or in the month given by Year Start Month in the Call Logs Config tab; quarters and half-years follow it [CONFIRMED]. The view opens on this quarter, or on the previous quarter while this one has no call yet [CONFIRMED].
+ * Dependencies: I18; Config tab: Year Start Month.
+ * @end */
+function clRange() { const c = CL.data.config; return clPeriod(CL.ui.period, c.today, c.yearStartMonth, CL.ui.offset, CL.ui.from, CL.ui.to); }
+function clPeriodHtml() {
+  const ui = CL.ui, r = clRange();
+  const date = (id, label, value) => '<div class="field" style="margin:0"><label class="field-label">' + label + '</label><input type="date" id="' + id + '" data-chg="cldate" value="' + escA(value) + '"></div>';
+  return '<div class="card"><div class="chips">' + CL_PERIODS.map(p => '<button class="chip' + (ui.period === p[0] ? ' selected' : '') + '" data-act="clperiod" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>'
+    + (ui.period === 'custom' ? '<div class="period-custom">' + date('clFrom', 'From', r.from) + date('clTo', 'To', r.to) + '</div>'
+      : '<div class="period-step"><button class="step-btn" data-act="clstep" data-v="1" aria-label="Earlier period">‹</button><div class="label">' + esc(clPeriodLabel(ui.period, r, CL.data.config.yearStartMonth)) + '</div><button class="step-btn" data-act="clstep" data-v="-1" aria-label="Later period"' + (ui.offset === 0 ? ' disabled' : '') + '>›</button></div>')
+    + '</div>';
+}
+ACTS.clperiod = el => {
+  const ui = CL.ui, c = CL.data.config; ui.touched = true; ui.period = el.dataset.v; ui.offset = 0;
+  if (ui.period === 'custom' && !ui.from) { ui.from = clPeriod('quarter', c.today, c.yearStartMonth, 0).from; ui.to = c.today; }
+  render();
+};
+ACTS.clstep = el => { const n = CL.ui.offset + parseInt(el.dataset.v, 10); if (n < 0) return; CL.ui.touched = true; CL.ui.offset = n; render(); };
+ACTS.cldate = () => { CL.ui.from = $('#clFrom').value; CL.ui.to = $('#clTo').value; render(); };
+/* ==== END I19 ================================================================ */
+
+/* ==== BEGIN I20 — Calls: headline numbers ==================================== */
+/* @spec I20
+ * Feature: Calls headline numbers
+ * Status: New in Ankahee v1
+ * Screen: Insights > Helpline Calls
+ * Delta: Five tiles: Calls, Talk time (est.), Average duration (est.), Higher-risk calls and Active volunteers, each with the change from the previous period. Tapping Calls or Talk time sets what the trend and breakdown show.
+ * Validations: Form: none.
+ * Calculations: Each duration counts at the middle of its range: 2.5, 10, 22.5, 45 and 75 minutes, and 90 for over 90; a trailing "mins" is ignored [CONFIRMED]. Average is talk time divided by calls with a recognised duration [CONFIRMED]. Higher-risk calls are those marked L2 or L3 [CONFIRMED]. Active volunteers have at least one call [CONFIRMED]. A running period is compared with the same number of days of the one before it, a finished period with all of it, and a Custom period with the equal number of days before it [CONFIRMED]. Change arrows are not coloured, since more calls or more risk is not simply good or bad [UNVERIFIED — NEEDS CONFIRMATION].
+ * Dependencies: I18; I19; I24; Logs: Duration, Risk level, Pseudonym.
+ * @end */
+function clTilesHtml(cur, prev, prevRange) {
+  const tiles = [['calls', 'Calls', cur.calls, prev.calls, String(cur.calls)], ['minutes', 'Talk time (est.)', cur.minutes, prev.minutes, clTime(cur.minutes)],
+    ['', 'Average duration (est.)', cur.average, prev.average, clTime(cur.average)], ['', 'Higher-risk calls', cur.high, prev.high, String(cur.high)],
+    ['', 'Active volunteers', cur.volunteers, prev.volunteers, String(cur.volunteers)]];
+  return '<div class="tiles">' + tiles.map(t => (t[0] ? '<button class="tile' + (CL.ui.metric === t[0] ? ' selected' : '') + '" data-act="clmetric" data-v="' + t[0] + '" aria-pressed="' + (CL.ui.metric === t[0]) + '">' : '<div class="tile" style="cursor:default">')
+    + '<span class="t-label">' + t[1] + '</span><span class="t-num">' + esc(t[4]) + '</span><span class="t-chg t-flat">' + esc(clChange(t[2], t[3])) + '</span>' + (t[0] ? '</button>' : '</div>')).join('')
+    + '</div><div class="tiles-note">Change compared with ' + esc(clPeriodLabel('custom', prevRange)) + '</div>';
+}
+ACTS.clmetric = el => { CL.ui.metric = el.dataset.v; render(); };
+/* ==== END I20 ================================================================ */
+
+/* ==== BEGIN I21 — Calls: risk and safety ===================================== */
+/* @spec I21
+ * Feature: Risk and safety
+ * Status: New in Ankahee v1
+ * Screen: Insights > Helpline Calls
+ * Delta: Card with the split by risk level and five checks, each shown as "x of y".
+ * Validations: Form: none.
+ * Calculations: Assessment done: befriending calls marked Yes, of all befriending calls [CONFIRMED]. Risk split: all calls by L0 to L3, with NA or blank as Not assessed [CONFIRMED]. Self harm: befriending calls marked Yes, of all befriending calls [CONFIRMED]. Suicide promise taken: of L2 and L3 calls [CONFIRMED]. De-escalated and help provided: of L3 calls [CONFIRMED].
+ * Dependencies: Logs: Risk assessment conducted, Risk level, Self harm, Suicide promise taken, Call deescalated, Help provided; I19; I24.
+ * @end */
+function clSafetyHtml(recs) {
+  const s = clSafety(recs);
+  const line = (label, x) => '<tr><td>' + label + '</td><td>' + (x.of ? x.n + ' of ' + x.of : '–') + '</td></tr>';
+  return '<div class="card"><div class="card-title">Risk and safety</div><div class="cl-levels">'
+    + s.levels.map(l => '<div class="stat' + (l.label === 'L2' || l.label === 'L3' ? ' warn' : '') + '"><b>' + l.n + '</b><span>' + l.label + '</span></div>').join('')
+    + '</div><table class="mini"><tbody>' + line('Assessment done', s.assessed) + line('Self harm', s.selfHarm) + line('Suicide promise taken (L2, L3)', s.promise)
+    + line('De-escalated (L3)', s.deescalated) + line('Help provided (L3)', s.help) + '</tbody></table></div>';
+}
+/* ==== END I21 ================================================================ */
+
+/* ==== BEGIN I22 — Calls: trend =============================================== */
+/* @spec I22
+ * Feature: Calls trend
+ * Status: New in Ankahee v1
+ * Screen: Insights > Helpline Calls > Trend
+ * Delta: One bar for each month of the period, showing calls or talk time.
+ * Validations: Form: none.
+ * Calculations: A call counts in the month of its date of call; filters apply; a month with no calls shows an empty bar [CONFIRMED].
+ * Dependencies: I19; I20; I24.
+ * @end */
+function clTrendHtml(recs, range) {
+  const metric = CL.ui.metric, t = clTrend(recs, metric, range), max = Math.max.apply(null, t.map(x => x.value).concat([0]));
+  const show = v => metric === 'calls' ? String(v) : Math.round(v / 6) / 10 + 'h';
+  const name = metric === 'calls' ? 'Calls' : 'Talk time';
+  return '<div class="card"><div class="card-title">' + name + ' by month</div><div class="trend" role="img" aria-label="' + name + ' by month: ' + escA(t.map(x => x.label + ' ' + show(x.value)).join(', ')) + '">'
+    + t.map(x => '<div class="col" title="' + escA(x.label + ': ' + show(x.value)) + '">' + (t.length <= 8 ? '<span class="v">' + show(x.value) + '</span>' : '') + '<div class="b' + (x.value ? '' : ' zero') + '" style="height:' + (max ? Math.round(x.value / max * 100) : 0) + '%"></div></div>').join('')
+    + '</div><div class="trend-labels">' + t.map(x => '<span>' + x.label + '</span>').join('') + '</div></div>';
+}
+/* ==== END I22 ================================================================ */
+
+/* ==== BEGIN I23 — Calls: view by ============================================= */
+/* @spec I23
+ * Feature: Calls view by
+ * Status: New in Ankahee v1
+ * Screen: Insights > Helpline Calls > View by
+ * Delta: Ranked bars of calls or talk time, each with its share, by type of call, risk level, nature of problem, type of caller, age, gender, duration, language, occupation, support system, day or volunteer. Volunteer rows also show talk time and average duration.
+ * Validations: Form: none. A breakdown that has a filter is greyed out.
+ * Calculations: Nature of problem, type of caller, age, language, occupation and support system count befriending calls only [CONFIRMED]. A call with two problems or support systems counts under each, so shares can exceed 100% [CONFIRMED]. Blanks show as Not recorded [CONFIRMED]. Day is the weekday of the date of call [CONFIRMED]. The first 8 bars show, with Show all for the rest [CONFIRMED].
+ * Dependencies: Logs; Volunteers: Name; I19; I20; I24.
+ * @end */
+function clViewByHtml(recs) {
+  const ui = CL.ui, br = clBreakdown(recs, ui.metric, ui.dim), top = br.rows.length ? br.rows[0].value : 0;
+  const shown = ui.showAll ? br.rows : br.rows.slice(0, 8), val = v => ui.metric === 'calls' ? String(v) : clTime(v);
+  const chips = CL_DIMS.map(d => { const off = ui.filters[d[0]] !== undefined; return '<button class="chip' + (ui.dim === d[0] ? ' selected' : '') + (off ? ' dim-off' : '') + '"' + (off ? ' disabled aria-disabled="true"' : '') + ' data-act="cldim" data-v="' + d[0] + '">' + d[1] + '</button>'; }).join('');
+  const rows = shown.map(r => '<button class="vb-row" data-act="clfilter" data-v="' + escA(r.label) + '" aria-label="Filter to ' + escA(r.label) + '"><div class="vb-head"><span class="vb-name">' + esc(r.label) + '</span><span class="vb-num">' + val(r.value) + '<small>' + Math.round(r.share * 100) + '%</small></span></div>'
+    + '<div class="vb-track"><div class="vb-bar" style="width:' + Math.max(top ? r.value / top * 100 : 0, 2) + '%"></div></div>'
+    + (ui.dim === 'volunteer' ? '<div class="fn-sub">' + plural(r.totals.calls, 'call') + ' · ' + clTime(r.totals.minutes) + ' talk · ' + clTime(r.totals.average) + ' average</div>' : '') + '</button>').join('');
+  const dn = CL_DIMS.filter(d => d[0] === ui.dim)[0][1], bf = CL_BEFRIENDING_DIMS.indexOf(ui.dim) >= 0;
+  return '<div class="card"><div class="card-title">' + (ui.metric === 'calls' ? 'Calls' : 'Talk time') + ' by ' + esc(dn.toLowerCase()) + '</div><div class="dimchips">' + chips + '</div>'
+    + (bf ? '<div class="asof">' + plural(br.base, 'befriending call') + '</div>' : '')
+    + (rows || '<div class="empty" style="padding:18px 0">No calls in this period.</div>')
+    + (br.rows.length > 8 ? '<button class="link-btn" data-act="clall">' + (ui.showAll ? 'Show fewer' : 'Show all ' + br.rows.length) + '</button>' : '') + '</div>';
+}
+ACTS.cldim = el => { if (el.disabled) return; CL.ui.dim = el.dataset.v; CL.ui.showAll = false; render(); };
+ACTS.clall = () => { CL.ui.showAll = !CL.ui.showAll; render(); };
+/* ==== END I23 ================================================================ */
+
+/* ==== BEGIN I24 — Calls: tap to filter ======================================= */
+/* @spec I24
+ * Feature: Calls tap to filter
+ * Status: New in Ankahee v1
+ * Screen: Insights > Helpline Calls
+ * Delta: Tapping a bar adds a removable chip; tiles, risk card, trend and bars follow it.
+ * Validations: Form: none. One value for each breakdown.
+ * Calculations: A call must match every filter [CONFIRMED]. A filter on a befriending-only breakdown leaves befriending calls only [CONFIRMED]. After a filter the view moves to the next breakdown without one [CONFIRMED]. Changing the period keeps the filters [CONFIRMED].
+ * Dependencies: I23.
+ * @end */
+function clChipsHtml() {
+  const f = CL.ui.filters, keys = CL_DIMS.map(d => d[0]).filter(k => f[k] !== undefined);
+  if (!keys.length) return '';
+  return '<div class="fchips">' + keys.map(k => '<button class="fchip" data-act="clunfilter" data-v="' + k + '" aria-label="Remove filter ' + escA(f[k]) + '"><small>' + esc(CL_DIMS.filter(d => d[0] === k)[0][1]) + '</small> ' + esc(f[k]) + ' <span class="x">×</span></button>').join('')
+    + (keys.length > 1 ? '<button class="link-btn" data-act="clclear">Clear all</button>' : '') + '</div>';
+}
+ACTS.clfilter = el => {
+  const ui = CL.ui; ui.filters[ui.dim] = el.dataset.v;
+  const i = CL_DIMS.findIndex(d => d[0] === ui.dim), order = CL_DIMS.slice(i + 1).concat(CL_DIMS.slice(0, i)).map(d => d[0]);
+  const next = order.filter(k => ui.filters[k] === undefined);
+  if (next.length) ui.dim = next[0];
+  ui.showAll = false; render();
+};
+ACTS.clunfilter = el => { delete CL.ui.filters[el.dataset.v]; CL.ui.showAll = false; render(); };
+ACTS.clclear = () => { CL.ui.filters = {}; render(); };
+/* ==== END I24 ================================================================ */
+
+VIEWS.calls = {
+  label: 'Helpline Calls', addressLabel: 'Call Log web app address', param: 'calls', lastKey: 'lastUrlCalls', action: 'getCallInsights', load: clLoad,
+  init(d) {
+    CL.data = d; CL.recs = clRecs(d);
+    if (!CL.ui.touched) CL.ui.offset = clOpeningOffset(CL.recs, d.config.today, d.config.yearStartMonth);
+  },
+  render() {
+    const c = CL.data.config, range = clRange(), prevRange = clPrevious(CL.ui.period, range, c.today);
+    const all = clFilter(CL.recs, CL.ui.filters), now = clInRange(all, range);
+    paint(clPeriodHtml() + clChipsHtml() + clTilesHtml(clTotals(now), clTotals(clInRange(all, prevRange)), prevRange) + clSafetyHtml(now) + clTrendHtml(now, range) + clViewByHtml(now)
+      + '<div class="asof">As of ' + esc(fmtD(c.today)) + '</div>');
+  }
+};
+
+const FEATURE_SPEC = [
+ {
+  "feature": "Connect with the Insights key",
+  "status": "Modified in Ankahee v1",
+  "screen": "First open",
+  "delta": "Start-up flow: the web app addresses (from the hub link, where Pipeline is crm_pipeline and Helpline Calls is calls, or typed once) and the Insights Team Key for each, both remembered on the device for that address. Each view asks for its own key. Ankahee v1 is a separate page from TCH's, without the Training view.",
+  "validations": "Form: each address given must answer. The Pipeline key is required only when the CRM asks for one; the Helpline Calls key is always required. A wrong key shows a message and asks again.",
+  "calculations": "Remembered values are kept per web app address [CONFIRMED]. Nothing can be changed from this tool: it only reads [CONFIRMED]. Today's date comes from the server in the Config timezone [CONFIRMED]. The logo is taken from the link and kept for the page [CONFIRMED]. The heading shows the workspace name of the view on screen [CONFIRMED].",
+  "dependencies": "CRM Config: Insights Team Key, Team Key, Workspace Name, Primary Colour, Timezone; CRM getInsights; Call Logs script v6; I09; I18.",
+  "id": "I01"
+ },
+ {
+  "feature": "Pipeline funnel",
+  "status": "Modified in v6",
+  "screen": "Insights > Pipeline",
+  "delta": "New first view of the Insights tool: one bar for each Open or Won stage, in the order of the Lists tab, showing how many colleges reached that stage, the conversion from the previous stage and how many are there now. Colleges that left are shown below the bars. Meant to be read at a glance or shared as a screenshot. In v2 the college count is removed from the heading (it always equals the first bar), and a line under the heading names the campaign and the products in it. In v6 the Pipeline heading inside the card is removed because the view title (see I09) now says it.",
+  "validations": "Form: none. Stages are never written in the tool; if the Stage list has no Open or Won stage the tool says so.",
+  "calculations": "An engagement has reached a stage when the furthest Open or Won stage it has been in, taken from the Stage History log and its current stage, is that stage or later [CONFIRMED]. Reached is therefore never lower for a later stage [CONFIRMED]. Conversion is the stage's reached count as a percentage of the previous bar's reached count [CONFIRMED]. Now here is the number of engagements whose current stage is that stage [CONFIRMED]. An engagement with no Stage History rows is treated as having one row for its current stage dated by Stage Changed On [CONFIRMED]. A Lost engagement with no history counts only at the first stage [CONFIRMED]. The funnel is always as of today and is not affected by the period [CONFIRMED]. Left here: for each Lost stage, the stage each engagement was in just before it moved to Lost, named exactly as in the Lists tab [CONFIRMED]. The breakdown is shown only when the log names that stage for every college that left; otherwise only the total is shown [CONFIRMED]. The products line lists the distinct product names of the engagements in the view, in alphabetical order, joined by commas [CONFIRMED]. The count of colleges is not shown in the heading because the first bar always equals it [CONFIRMED]. Bars: first stage soft purple, other Open stages purple, Won green [CONFIRMED].",
+  "dependencies": "Engagements; Stage History; Lists (Company): Stage, Stage Kind; Products; F23 (getInsights); F22 (log written by the CRM); I05 (campaign filter); Products.",
+  "id": "I02"
+ },
+ {
+  "feature": "Movement in the period",
+  "status": "Modified in v3",
+  "screen": "Insights > Pipeline > This period",
+  "delta": "New card with the period chips (Last 7 days, This week, Last 30 days, Custom) and three counts: moved ahead, signed off and moved to a Lost stage, each with the college names. A Custom period shows From and To dates. In v2 every college is counted once, under its last change in the period. In v3 the Moved ahead names are listed one row per stage, for example Reached out followed by its colleges and In discussion followed by its colleges; Signed off and the Lost stage list names only.",
+  "validations": "Form: Custom needs two dates; if From is after To the two are swapped. Both dates are included.",
+  "calculations": "Last 7 days is today and the six days before; Last 30 days is today and the 29 days before; This week is Monday to today; all are rolling from today [CONFIRMED]. Default is Last 7 days [CONFIRMED]. Each college is counted once, under its last change in the period: Moved ahead when that change went to a later Open stage, Signed off when it went to the Won stage, Moved to Lost when it went to a Lost stage [CONFIRMED]. The three counts never overlap, so a college that advanced and then declined appears only under Lost [CONFIRMED]. Under Moved ahead the colleges are grouped by the stage they moved to, one row per stage in the order of the Lists tab, and a stage with no movement has no row [CONFIRMED]. Names inside a row are alphabetical and all are shown [CONFIRMED]. Signed off and the Lost stage list names only, since the stage is the label [CONFIRMED]. A new engagement's first row (created at the first stage) is not movement [CONFIRMED]. The date of a change is the date part of Changed On [CONFIRMED]. The period applies only to this card; the funnel and Needs attention are always as of today [CONFIRMED].",
+  "dependencies": "Stage History; Engagements; Orgs; Lists (Company): Stage, Stage Kind; I02.",
+  "id": "I03"
+ },
+ {
+  "feature": "Campaign filter",
+  "status": "New in v1",
+  "screen": "Insights > Pipeline (top)",
+  "delta": "New choice at the top of the Pipeline view to look at one campaign or all engagements. Chips for up to six choices, a dropdown for more.",
+  "validations": "Form: none.",
+  "calculations": "The view opens on the most recent active campaign (by Start Date), or on All when there are no campaigns [CONFIRMED]. All shows every engagement, including ones with no campaign [CONFIRMED]. The choice applies to the funnel, movement, needs attention and the product table [CONFIRMED]. Overdue follow-ups not linked to an engagement are counted only under All [CONFIRMED].",
+  "dependencies": "Campaigns (company sheet); Engagements: Campaign ID.",
+  "id": "I05"
+ },
+ {
+  "feature": "Refresh",
+  "status": "New in v1",
+  "screen": "Header",
+  "delta": "New refresh button in the header that fetches the latest numbers without reloading the page. The campaign, period and filter choices are kept. In v4 it refreshes the view that is on screen.",
+  "validations": "Form: none.",
+  "calculations": "Refresh fetches the same data as the first load and redraws the view [CONFIRMED]. If the fetch fails, a message appears and the numbers on screen are kept [CONFIRMED].",
+  "dependencies": "I01.",
+  "id": "I08"
+ },
+ {
+  "feature": "Views and view switcher",
+  "status": "Modified in Ankahee v1",
+  "screen": "Insights (top of every view)",
+  "delta": "This page holds two views, Pipeline and Helpline Calls. Each is a separate block of code with its own spec tags, so one can be removed without touching the other. A switcher at the top moves between them, and a title line names the view on screen.",
+  "validations": "Form: none. The switcher is not shown when only one view is available.",
+  "calculations": "A view is available when the link used to open Insights carries its web app address: crm_pipeline for Pipeline, calls for Helpline Calls (an older link that carries url instead of crm_pipeline still opens Pipeline) [CONFIRMED]. When the link carries at least one of these, only the views named in the link are used and any other address remembered on the device is dropped, so a company's hub decides which views it shows [CONFIRMED]. When Insights is opened without a link (a bookmark), the addresses last remembered on the device are used [CONFIRMED]. If there is no address at all, the user is asked for them and can give one or both [CONFIRMED]. The view's name is set by its label in the code; the switcher tab and the title line use the same word, and nothing else depends on it [CONFIRMED]. The title line shows even when there is only one view and so no switcher [CONFIRMED]. The view last used is opened next time when it is still available, otherwise the first available view [CONFIRMED]. Each view keeps its own key, its own data and its own choices, so switching back finds the view as it was left [CONFIRMED]. Each view loads when it is first opened [CONFIRMED]. Refresh refreshes the view on screen only [CONFIRMED].",
+  "dependencies": "I01; I02 to I05 (Pipeline); I18 to I24 (Helpline Calls); Ankahee Hub Insights link.",
+  "id": "I09"
+ },
+ {
+  "feature": "Helpline Calls view and its data",
+  "status": "New in Ankahee v1",
+  "screen": "Insights > Helpline Calls",
+  "delta": "View of Insights for the helpline, shown when the link carries the Call Log web app address (calls). It reads one entry per logged call with only the fields it counts.",
+  "validations": "Form: the Insights key is compulsory. No key set in the Call Logs sheet means nothing is shown. The key is sent in the request body, never in the web address, and only after the web app has answered a check that needs no key.",
+  "calculations": "A call is every logged row, including silent and SDC calls [CONFIRMED]. Caller names, comments and block details are never sent to the page [CONFIRMED]. Volunteers show by their Name in Reference Data, else by pseudonym [CONFIRMED]. A row whose date of call cannot be read is left out [UNVERIFIED — NEEDS CONFIRMATION].",
+  "dependencies": "Call Logs script v6 (getCallInsights, ping); Config tab: Insights Team Key; Logs; Volunteers: Pseudonym, Name; I01; I09.",
+  "id": "I18"
+ },
+ {
+  "feature": "Calls period",
+  "status": "New in Ankahee v1",
+  "screen": "Insights > Helpline Calls (top)",
+  "delta": "Period choice: This month, This quarter, This half-year, This year and Custom, with arrows to earlier periods.",
+  "validations": "Form: Custom needs two dates; if From is after To they are swapped. Both dates are included. The forward arrow is off on the current period.",
+  "calculations": "A call falls in the period of its date of call [CONFIRMED]. The year starts in January, or in the month given by Year Start Month in the Call Logs Config tab; quarters and half-years follow it [CONFIRMED]. The view opens on this quarter, or on the previous quarter while this one has no call yet [CONFIRMED].",
+  "dependencies": "I18; Config tab: Year Start Month.",
+  "id": "I19"
+ },
+ {
+  "feature": "Calls headline numbers",
+  "status": "New in Ankahee v1",
+  "screen": "Insights > Helpline Calls",
+  "delta": "Five tiles: Calls, Talk time (est.), Average duration (est.), Higher-risk calls and Active volunteers, each with the change from the previous period. Tapping Calls or Talk time sets what the trend and breakdown show.",
+  "validations": "Form: none.",
+  "calculations": "Each duration counts at the middle of its range: 2.5, 10, 22.5, 45 and 75 minutes, and 90 for over 90; a trailing \"mins\" is ignored [CONFIRMED]. Average is talk time divided by calls with a recognised duration [CONFIRMED]. Higher-risk calls are those marked L2 or L3 [CONFIRMED]. Active volunteers have at least one call [CONFIRMED]. A running period is compared with the same number of days of the one before it, a finished period with all of it, and a Custom period with the equal number of days before it [CONFIRMED]. Change arrows are not coloured, since more calls or more risk is not simply good or bad [UNVERIFIED — NEEDS CONFIRMATION].",
+  "dependencies": "I18; I19; I24; Logs: Duration, Risk level, Pseudonym.",
+  "id": "I20"
+ },
+ {
+  "feature": "Risk and safety",
+  "status": "New in Ankahee v1",
+  "screen": "Insights > Helpline Calls",
+  "delta": "Card with the split by risk level and five checks, each shown as \"x of y\".",
+  "validations": "Form: none.",
+  "calculations": "Assessment done: befriending calls marked Yes, of all befriending calls [CONFIRMED]. Risk split: all calls by L0 to L3, with NA or blank as Not assessed [CONFIRMED]. Self harm: befriending calls marked Yes, of all befriending calls [CONFIRMED]. Suicide promise taken: of L2 and L3 calls [CONFIRMED]. De-escalated and help provided: of L3 calls [CONFIRMED].",
+  "dependencies": "Logs: Risk assessment conducted, Risk level, Self harm, Suicide promise taken, Call deescalated, Help provided; I19; I24.",
+  "id": "I21"
+ },
+ {
+  "feature": "Calls trend",
+  "status": "New in Ankahee v1",
+  "screen": "Insights > Helpline Calls > Trend",
+  "delta": "One bar for each month of the period, showing calls or talk time.",
+  "validations": "Form: none.",
+  "calculations": "A call counts in the month of its date of call; filters apply; a month with no calls shows an empty bar [CONFIRMED].",
+  "dependencies": "I19; I20; I24.",
+  "id": "I22"
+ },
+ {
+  "feature": "Calls view by",
+  "status": "New in Ankahee v1",
+  "screen": "Insights > Helpline Calls > View by",
+  "delta": "Ranked bars of calls or talk time, each with its share, by type of call, risk level, nature of problem, type of caller, age, gender, duration, language, occupation, support system, day or volunteer. Volunteer rows also show talk time and average duration.",
+  "validations": "Form: none. A breakdown that has a filter is greyed out.",
+  "calculations": "Nature of problem, type of caller, age, language, occupation and support system count befriending calls only [CONFIRMED]. A call with two problems or support systems counts under each, so shares can exceed 100% [CONFIRMED]. Blanks show as Not recorded [CONFIRMED]. Day is the weekday of the date of call [CONFIRMED]. The first 8 bars show, with Show all for the rest [CONFIRMED].",
+  "dependencies": "Logs; Volunteers: Name; I19; I20; I24.",
+  "id": "I23"
+ },
+ {
+  "feature": "Calls tap to filter",
+  "status": "New in Ankahee v1",
+  "screen": "Insights > Helpline Calls",
+  "delta": "Tapping a bar adds a removable chip; tiles, risk card, trend and bars follow it.",
+  "validations": "Form: none. One value for each breakdown.",
+  "calculations": "A call must match every filter [CONFIRMED]. A filter on a befriending-only breakdown leaves befriending calls only [CONFIRMED]. After a filter the view moves to the next breakdown without one [CONFIRMED]. Changing the period keeps the filters [CONFIRMED].",
+  "dependencies": "I23.",
+  "id": "I24"
+ }
+];
+
+
+
+function start() {
+  const p = new URLSearchParams(location.search), ids = Object.keys(VIEWS);
+  const linkUrl = id => p.get(VIEWS[id].param) || (VIEWS[id].legacyParam ? p.get(VIEWS[id].legacyParam) : '') || '';
+  const fromLink = ids.filter(id => linkUrl(id));
+  S.views = {};
+  if (fromLink.length) {
+    // The link decides which views this company has; addresses remembered for other views are dropped.
+    ids.forEach(id => {
+      if (fromLink.indexOf(id) >= 0) { const u = linkUrl(id); S.views[id] = { url: u, key: '', data: null }; store.set('', VIEWS[id].lastKey, u); }
+      else store.del('', VIEWS[id].lastKey);
+    });
+    const lg = p.get('logo') || '';
+    if (/^https?:\/\//i.test(lg)) store.set('', 'logo', lg);
+  } else {
+    ids.forEach(id => { const u = store.get('', VIEWS[id].lastKey); if (u) S.views[id] = { url: u, key: '', data: null }; });
+  }
+  S.logo = store.get('', 'logo') || '';
+  if (!availableViews().length) { viewConnect(); return; }
+  openView(preferredView());
+}
+if (typeof document !== 'undefined' && document.getElementById('view')) start();
+
+</script>
+</body>
+</html>
